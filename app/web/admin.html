@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Venstocoin — Admin Panel</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #131928;
+      --border: rgba(255,255,255,0.1);
+      --text: #f5f7ff;
+      --muted: #8f9bb8;
+      --gold: #ffc637;
+      --green: #2ee59d;
+      --danger: #ff5c7a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1, h2 { margin: 0 0 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-num { font-size: 26px; font-weight: 800; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 13px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #090c14;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--gold);
+      color: #141826;
+    }
+    button.secondary { background: #232d47; color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Venstocoin Admin</h1>
+
+    <div id="auth-card" class="card">
+      <div class="muted" style="margin-bottom:8px">Введите ADMIN_SECRET (или откройте из аккаунта админа в Telegram)</div>
+      <div class="row">
+        <input id="admin-secret-input" type="password" placeholder="ADMIN_SECRET" style="margin-bottom:0; flex:1" />
+        <button id="admin-login-btn">Войти</button>
+      </div>
+    </div>
+
+    <div id="admin-dashboard" class="hidden">
+      <div class="grid" id="stats-grid"></div>
+
+      <div class="card">
+        <h2>🎁 Ежемесячный розыгрыш (по шансам)</h2>
+        <div class="muted" style="margin-bottom:10px">
+          Каждый месяц бот выбирает победителя среди активных участников с учётом их шансов. Здесь виден Telegram-линк для связи.
+        </div>
+        <div class="row" style="margin-bottom:10px">
+          <input id="giveaway-prize" value="Крутой бокс от Venstogram (от AirPods до телефона)" placeholder="Название приза" style="margin-bottom:0; flex:1" />
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px">
+            <input id="giveaway-only-eligible" type="checkbox" style="width:auto;margin:0" />
+            Только 3 площадки + 1M
+          </label>
+          <button id="draw-winner-btn">🎲 Выбрать победителя</button>
+        </div>
+        <div id="drawn-winner-result" style="margin-bottom:12px"></div>
+        <div id="giveaway-candidates" style="margin-bottom:12px"></div>
+        <div id="giveaway-winners"></div>
+      </div>
+
+      <div class="card">
+        <h2>Сезоны и Snapshot (2027 листинг)</h2>
+        <div class="row" style="margin-bottom:12px">
+          <button id="take-snapshot-btn" class="secondary">Сделать Snapshot текущего сезона</button>
+        </div>
+        <div class="row">
+          <input id="new-season-name" placeholder="Название нового сезона (напр. Сезон 2)" style="margin-bottom:0; flex:1" />
+          <input id="new-season-days" type="number" value="30" style="margin-bottom:0; width:100px" />
+          <button id="start-season-btn">Запустить новый сезон</button>
+        </div>
+        <div id="seasons-list" style="margin-top:12px"></div>
+        <div id="snapshots-view" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Добавить канал / группу / задание</h2>
+        <div class="muted" style="margin-bottom:10px">
+          Чтобы бот проверял подписку на Telegram-канал или группу, добавьте <b>@Venstocoinbot</b> администратором в этот канал/группу.
+          Задержка <b>72 часа (3 дня)</b> не даёт получить награду, если человек сразу отписался.
+        </div>
+        <div class="grid" style="margin-bottom:0">
+          <input id="task-title-ru" placeholder="Название (напр. Подпишись на группу X)" />
+          <input id="task-title-uz" placeholder="Название UZ (необязательно)" />
+          <input id="task-url" placeholder="Ссылка (https://t.me/... или instagram.com/...)" />
+          <input id="task-chat-id" placeholder="@username или -100... (для приватных групп)" />
+          <input id="task-reward" type="number" placeholder="Награда (поинты)" value="5000" />
+          <input id="task-hold-hours" type="number" placeholder="Проверка (часов, 72 = 3 дня)" value="72" />
+          <select id="task-check-type">
+            <option value="telegram_sub">Telegram канал / группа (автопроверка)</option>
+            <option value="instagram_active">Instagram профиль</option>
+            <option value="venstogrambot_reg">Бот @venstogrambot</option>
+            <option value="url_click">Просто переход по ссылке</option>
+          </select>
+          <input id="task-code" placeholder="Код (необязательно, создастся сам)" />
+        </div>
+        <button id="create-task-btn">Добавить задание в бота</button>
+        <div id="admin-tasks-list" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Массовая рассылка (с кнопкой Web App)</h2>
+        <textarea id="broadcast-text" rows="3" placeholder="Текст рассылки (поддерживается HTML: <b>...</b>)"></textarea>
+        <button id="send-broadcast-btn">Отправить рассылку всем</button>
+        <div id="broadcast-result" class="muted" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

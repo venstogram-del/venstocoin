@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Venstocoin — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Loading / Auth Gate -->
+    <div id="loading-screen" class="screen center-screen active">
+      <div class="loader-coin">V</div>
+      <p id="loading-text" class="muted-text">Загрузка Venstocoin...</p>
+    </div>
+
+    <!-- Onboarding Screen -->
+    <section id="onboarding-screen" class="screen onboarding-screen">
+      <div class="onboarding-card">
+        <div class="brand-pill">VENSTOGRAM.UZ ECOSYSTEM</div>
+        <div class="onboarding-emblem">
+          <svg viewBox="0 0 120 120" class="emblem-svg">
+            <defs>
+              <linearGradient id="goldGradOnb" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFE58F" />
+                <stop offset="50%" stop-color="#F5B014" />
+                <stop offset="100%" stop-color="#B86E00" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="54" fill="url(#goldGradOnb)" stroke="#FFF0B8" stroke-width="3" />
+            <circle cx="60" cy="60" r="44" fill="#171923" stroke="#F5B014" stroke-width="2" />
+            <path d="M38 38 L60 84 L82 38 L71 38 L60 63 L49 38 Z" fill="url(#goldGradOnb)" />
+            <rect x="56" y="79" width="8" height="8" rx="4" fill="#FFE58F" />
+          </svg>
+        </div>
+
+        <h1 id="onb-title" class="onb-title">Добро пожаловать в Venstocoin</h1>
+        <p id="onb-subtitle" class="onb-subtitle">
+          Введи имя и Telegram-линк для связи — каждый месяц мы разыгрываем деньги, подарки от AirPods до телефонов и крутой бокс от Venstogram!
+        </p>
+
+        <div class="onb-giveaway-pill" id="onb-giveaway-pill">
+          🎁 Розыгрыш каждый месяц: будь активен в боте, на канале и в Instagram — можно выиграть деньги и подарки! +3 500 VSC за каждого друга, лимит монет не ограничен!
+        </div>
+
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="ru">🇷🇺 Русский</button>
+          <button type="button" class="lang-btn" data-lang="uz">🇺🇿 O'zbekcha</button>
+        </div>
+
+        <form id="onboarding-form" class="onb-form">
+          <input
+            id="onb-name-input"
+            type="text"
+            maxlength="40"
+            required
+            autocomplete="name"
+            placeholder="Например: Алишер"
+            class="text-input"
+          />
+          <input
+            id="onb-tg-link-input"
+            type="text"
+            maxlength="160"
+            required
+            placeholder="Telegram-линк (@username или https://t.me/...)"
+            class="text-input"
+          />
+          <div id="onb-tg-hint" class="muted-text small-text" style="text-align:left; margin-top:-6px">
+            📩 Нужен, чтобы основатель мог написать, позвонить и вручить подарок при победе.
+          </div>
+          <button id="onb-submit-btn" type="submit" class="primary-btn">
+            Начать майнинг и участвовать
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main App Shell -->
+    <main id="main-shell" class="screen main-shell">
+      <!-- Tab 1: Mining -->
+      <section id="tab-mining" class="tab-panel active">
+        <header class="top-bar">
+          <div class="user-badge">
+            <div class="avatar-circle" id="user-avatar-letter">V</div>
+            <div class="user-meta">
+              <div id="user-display-name" class="user-name">Игрок</div>
+              <div class="league-row">
+                <span id="user-league-badge" class="league-pill">🥉 Бронза</span>
+                <span id="user-multiplier-badge" class="mult-pill hidden">x1.25</span>
+              </div>
+            </div>
+          </div>
+          <div class="header-right-pills">
+            <button type="button" id="top-admin-btn" class="admin-top-pill hidden" title="Админ-панель">⚙️ Админ</button>
+            <div id="season-pill" class="season-pill">Сезон 1</div>
+          </div>
+        </header>
+
+        <div id="missing-tg-link-banner" class="tg-link-banner hidden">
+          <span id="missing-tg-link-text">📩 Укажите Telegram-линк для связи при победе</span>
+          <button type="button" id="open-tg-link-modal-btn" class="small-primary-btn">Указать</button>
+        </div>
+
+        <div class="balance-block">
+          <div class="balance-label" data-i18n="balance_label">Баланс Venstocoin</div>
+          <div class="balance-value-wrap">
+            <span class="coin-mini-dot">V</span>
+            <span id="balance-value" class="balance-value">0</span>
+          </div>
+          <div class="tap-stats-sub">
+            <span id="tap-power-label">+1 / тап</span> • <span id="unlimited-coins-label" class="muted-text">∞ без лимита</span>
+          </div>
+          <div class="gift-mini-bar-wrap" id="gift-mini-wrap">
+            <div class="gift-mini-text" id="gift-mini-text">🎁 Цель месяца: 0 / 1 000 000 • ⚡ 0 шансов</div>
+            <div class="gift-mini-track">
+              <div class="gift-mini-fill" id="gift-mini-fill" style="width: 0%"></div>
+            </div>
+            <button type="button" id="open-giveaway-info-btn" class="giveaway-info-chip">
+              🎁 Розыгрыш месяца: деньги, AirPods, телефоны и бокс ↗
+            </button>
+          </div>
+        </div>
+
+        <div class="coin-arena" id="coin-arena">
+          <div class="coin-glow"></div>
+          <div id="coin-wrap" class="coin-wrap" role="button" tabindex="0" aria-label="Tap Venstocoin">
+            <svg viewBox="0 0 240 240" class="coin-svg">
+              <defs>
+                <radialGradient id="coinRim" cx="35%" cy="30%" r="75%">
+                  <stop offset="0%" stop-color="#FFF5C0" />
+                  <stop offset="35%" stop-color="#FFC637" />
+                  <stop offset="75%" stop-color="#D48200" />
+                  <stop offset="100%" stop-color="#7E4800" />
+                </radialGradient>
+                <radialGradient id="coinFace" cx="40%" cy="35%" r="70%">
+                  <stop offset="0%" stop-color="#282E45" />
+                  <stop offset="65%" stop-color="#141826" />
+                  <stop offset="100%" stop-color="#0B0E17" />
+                </radialGradient>
+                <linearGradient id="logoGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFF2B2" />
+                  <stop offset="45%" stop-color="#FFBE2E" />
+                  <stop offset="100%" stop-color="#C87500" />
+                </linearGradient>
+              </defs>
+              <circle cx="120" cy="120" r="114" fill="url(#coinRim)" />
+              <circle cx="120" cy="120" r="102" fill="url(#coinFace)" stroke="#FFD364" stroke-width="2.5" stroke-opacity="0.7" />
+              <circle cx="120" cy="120" r="90" fill="none" stroke="#FFC637" stroke-width="1" stroke-dasharray="5 6" stroke-opacity="0.4" />
+              <!-- Standing Venstocoin Logo -->
+              <path d="M72 68 L120 166 L168 68 L145 68 L120 124 L95 68 Z" fill="url(#logoGold)" />
+              <path d="M107 68 L120 96 L133 68 Z" fill="#FFF2B2" opacity="0.85" />
+              <rect x="112" y="172" width="16" height="8" rx="4" fill="#FFD364" />
+            </svg>
+          </div>
+          <div id="floating-layer" class="floating-layer"></div>
+        </div>
+
+        <div class="energy-panel">
+          <div class="energy-header">
+            <span class="energy-title">⚡ <span id="energy-text">1000 / 1000</span></span>
+            <span id="energy-regen-text" class="energy-regen">+1/сек</span>
+          </div>
+          <div class="energy-bar-bg">
+            <div id="energy-bar-fill" class="energy-bar-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Tasks -->
+      <section id="tab-tasks" class="tab-panel">
+        <div class="panel-header">
+          <h2 data-i18n="tasks_title">Задания и бонусы</h2>
+          <p class="muted-text" data-i18n="tasks_subtitle">Выполняй задания venstogram.uz и ускоряй майнинг</p>
+        </div>
+
+        <!-- Daily Streak Card -->
+        <div class="card daily-card">
+          <div class="card-top-row">
+            <div>
+              <div class="card-title" data-i18n="daily_title">Ежедневный вход</div>
+              <div id="daily-streak-desc" class="muted-text small-text">7 дней подряд до +10 000</div>
+            </div>
+            <button id="daily-claim-btn" class="small-primary-btn">Забрать</button>
+          </div>
+          <div id="daily-days-grid" class="daily-grid"></div>
+        </div>
+
+        <!-- Venstogram Gifts Goal Card -->
+        <div class="card venstogram-card" id="gift-draw-card">
+          <div class="card-top-row">
+            <div>
+              <div class="card-title" id="gift-card-title">🎁 Ежемесячный розыгрыш: деньги и подарки</div>
+              <div id="gift-card-subtitle" class="muted-text small-text">
+                Будь активен в @venstogrambot, Telegram-канале и Instagram — можно выиграть деньги, подарки от AirPods до телефонов и крутой бокс от нашего Venstogram!
+              </div>
+            </div>
+            <span id="gift-status-pill" class="season-pill">0%</span>
+          </div>
+          <div class="energy-bar-bg" style="margin-top:10px">
+            <div id="gift-progress-fill" class="energy-bar-fill" style="width: 0%"></div>
+          </div>
+          <div id="gift-chances-row" class="gift-chances-row">
+            <span id="gift-chances-text">⚡ Ваши шансы: 0</span>
+            <button type="button" id="edit-tg-link-btn" class="small-accent-btn">📩 Telegram-линк</button>
+          </div>
+          <div id="gift-checklist" class="gift-checklist"></div>
+          <div id="latest-winner-banner" class="latest-winner-banner hidden"></div>
+        </div>
+
+        <div id="tasks-list" class="stack-list"></div>
+      </section>
+
+      <!-- Tab 3: Friends -->
+      <section id="tab-friends" class="tab-panel">
+        <div class="panel-header">
+          <h2 data-i18n="friends_title">Друзья</h2>
+          <p class="muted-text" data-i18n="friends_subtitle">Приглашай друзей и получай 10% от их майнинга</p>
+        </div>
+
+        <div class="card referral-hero">
+          <div class="ref-stats-row">
+            <div>
+              <div class="muted-text small-text" data-i18n="ref_invited">Приглашено</div>
+              <div id="friends-count" class="stat-big">0</div>
+            </div>
+            <div>
+              <div class="muted-text small-text" data-i18n="ref_earned">Доход от друзей</div>
+              <div id="friends-earned" class="stat-big gold-text">+0</div>
+            </div>
+          </div>
+          <div class="ref-rules-note" id="ref-rules-note">
+            Бонус +3 500 VenstoCoin за каждого приведённого друга + 10% от всех тапов друга (лимит монет не ограничен).
+          </div>
+          <div class="ref-actions">
+            <button id="invite-friend-btn" class="primary-btn">Пригласить друга</button>
+            <button id="copy-ref-btn" class="secondary-btn">Копировать</button>
+          </div>
+        </div>
+
+        <div id="friends-list" class="stack-list"></div>
+      </section>
+
+      <!-- Tab 3.5: Clans -->
+      <section id="tab-clans" class="tab-panel">
+        <div class="panel-header">
+          <h2 data-i18n="clans_title">🛡️ Кланы</h2>
+          <p class="muted-text" data-i18n="clans_subtitle">Открывайте кланы, объединяйтесь и смотрите, кто сколько монет заработал (лимит монет ∞)</p>
+        </div>
+
+        <div id="my-clan-card" class="card hidden"></div>
+
+        <div id="create-clan-card" class="card">
+          <div class="card-title" style="margin-bottom:8px" data-i18n="clan_create_title">Создать свой клан</div>
+          <form id="create-clan-form" class="onb-form">
+            <div class="admin-two-col">
+              <input id="clan-name-input" type="text" maxlength="60" required class="text-input admin-input" placeholder="Название клана" />
+              <input id="clan-tag-input" type="text" maxlength="12" class="text-input admin-input" placeholder="Тег (напр. VIP)" />
+            </div>
+            <input id="clan-desc-input" type="text" maxlength="200" class="text-input admin-input" placeholder="Описание клана (необязательно)" />
+            <button type="submit" class="primary-btn" id="create-clan-btn">🛡️ Открыть клан</button>
+          </form>
+        </div>
+
+        <div class="admin-subsection-title" data-i18n="clans_rating_title">Рейтинг кланов (кто сколько заработал)</div>
+        <div id="clans-list" class="stack-list"></div>
+      </section>
+
+      <!-- Tab 4: Top / Leaderboard -->
+      <section id="tab-top" class="tab-panel">
+        <div class="panel-header">
+          <div class="top-season-row">
+            <h2 id="top-season-name">Сезон 1</h2>
+            <span id="season-timer-pill" class="season-timer-pill">--д --ч</span>
+          </div>
+          <div class="scope-switch">
+            <button type="button" class="scope-btn active" data-scope="global" id="scope-global-btn">Общий топ</button>
+            <button type="button" class="scope-btn" data-scope="league" id="scope-league-btn">Моя лига</button>
+          </div>
+        </div>
+
+        <div id="leaderboard-list" class="stack-list leaderboard-list"></div>
+
+        <div id="my-rank-sticky" class="my-rank-sticky">
+          <span id="my-rank-text">Твоё место: #—</span>
+          <span id="my-rank-score" class="gold-text">0</span>
+        </div>
+      </section>
+
+      <!-- Tab 5: Admin Panel (inside APP for Admins) -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="panel-header">
+          <h2>⚙️ Админ-панель</h2>
+          <p class="muted-text">Управление розыгрышем месяца, каналами, заданиями и сезонами</p>
+        </div>
+
+        <div id="inapp-admin-auth" class="card hidden">
+          <div class="card-title" style="margin-bottom:8px">Вход администратора</div>
+          <p class="muted-text small-text">Введите ADMIN_SECRET или откройте приложение с Telegram ID администратора.</p>
+          <input id="inapp-admin-secret" type="password" class="text-input" placeholder="ADMIN_SECRET" style="margin-bottom:10px" />
+          <button type="button" id="inapp-admin-login-btn" class="primary-btn">Войти в админ-панель</button>
+        </div>
+
+        <div id="inapp-admin-content" class="hidden">
+          <div id="inapp-admin-stats" class="admin-stats-grid"></div>
+
+          <!-- Monthly Giveaway Winner Draw -->
+          <div class="card admin-giveaway-card">
+            <div class="card-top-row" style="margin-bottom:8px">
+              <div class="card-title">🎁 Розыгрыш месяца (по шансам)</div>
+              <button type="button" id="inapp-refresh-giveaway-btn" class="small-accent-btn">Обновить</button>
+            </div>
+            <p class="muted-text small-text" style="margin-top:0">
+              Бот выбирает победителя среди активных участников с учётом их шансов (чем больше баллов и активности на 3 площадках — тем выше шанс).
+            </p>
+            <input
+              id="inapp-prize-input"
+              type="text"
+              class="text-input"
+              value="Деньги / Крутой бокс от Venstogram (от AirPods до телефона)"
+              placeholder="Название приза (напр. Деньги / AirPods / Телефон / Бокс)"
+              style="margin-bottom:8px"
+            />
+            <label class="admin-checkbox-row">
+              <input type="checkbox" id="inapp-only-eligible" />
+              <span>Только выполнившие все 3 площадки + 1M VSC</span>
+            </label>
+            <button type="button" id="inapp-draw-winner-btn" class="primary-btn" style="margin-top:8px">
+              🎲 Выбрать победителя месяца
+            </button>
+
+            <div id="inapp-drawn-winner-box" class="drawn-winner-box hidden"></div>
+
+            <div class="admin-subsection-title">Кандидаты (по шансам)</div>
+            <div id="inapp-candidates-list" class="admin-mini-list"></div>
+
+            <div class="admin-subsection-title">🏆 История победителей</div>
+            <div id="inapp-winners-list" class="admin-mini-list"></div>
+          </div>
+
+          <!-- Add Channel / Group / Task -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px">➕ Добавить канал / группу / задание</div>
+            <div class="muted-text small-text" style="margin-bottom:8px">
+              Добавьте <b>@Venstocoinbot</b> админом в Telegram-канал/группу для автопроверки. Холд 72ч защищает от отписки.
+            </div>
+            <input id="inapp-task-title-ru" type="text" class="text-input admin-input" placeholder="Название задания (RU)" />
+            <input id="inapp-task-title-uz" type="text" class="text-input admin-input" placeholder="Название (UZ, необязательно)" />
+            <input id="inapp-task-url" type="text" class="text-input admin-input" placeholder="Ссылка (https://t.me/... или instagram.com/...)" />
+            <input id="inapp-task-chat-id" type="text" class="text-input admin-input" placeholder="@username или -100... (для приватных)" />
+            <div class="admin-two-col">
+              <input id="inapp-task-reward" type="number" class="text-input admin-input" value="5000" placeholder="Награда" />
+              <input id="inapp-task-hold" type="number" class="text-input admin-input" value="72" placeholder="Холд (часов)" />
+            </div>
+            <select id="inapp-task-check-type" class="text-input admin-input">
+              <option value="telegram_sub">Telegram канал / группа (автопроверка)</option>
+              <option value="instagram_active">Instagram профиль</option>
+              <option value="venstogrambot_reg">Бот @venstogrambot</option>
+              <option value="url_click">Переход по ссылке</option>
+            </select>
+            <button type="button" id="inapp-create-task-btn" class="primary-btn">Добавить задание</button>
+            <div id="inapp-admin-tasks-list" class="admin-mini-list" style="margin-top:10px"></div>
+          </div>
+
+          <!-- Seasons & Snapshot -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px">📅 Сезоны и Snapshot</div>
+            <button type="button" id="inapp-snapshot-btn" class="secondary-btn" style="margin-bottom:10px">
+              Сделать Snapshot текущего сезона
+            </button>
+            <div class="admin-two-col">
+              <input id="inapp-new-season-name" type="text" class="text-input admin-input" placeholder="Название (напр. Сезон 2)" />
+              <input id="inapp-new-season-days" type="number" class="text-input admin-input" value="30" placeholder="Дней" />
+            </div>
+            <button type="button" id="inapp-start-season-btn" class="primary-btn">Запустить новый сезон</button>
+            <div id="inapp-seasons-list" class="admin-mini-list" style="margin-top:10px"></div>
+          </div>
+
+          <!-- Broadcast -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px">📢 Рассылка пользователям</div>
+            <textarea id="inapp-broadcast-text" rows="3" class="text-input admin-input" placeholder="Текст рассылки (HTML поддерживается)"></textarea>
+            <button type="button" id="inapp-broadcast-btn" class="primary-btn">Отправить всем</button>
+            <div id="inapp-broadcast-result" class="muted-text small-text" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Navigation -->
+      <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation">
+        <button type="button" class="nav-btn active" data-tab="mining">
+          <span class="nav-icon">⛏️</span>
+          <span class="nav-label" data-i18n="nav_mining">Майнинг</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="tasks">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label" data-i18n="nav_tasks">Задания</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="clans">
+          <span class="nav-icon">🛡️</span>
+          <span class="nav-label" data-i18n="nav_clans">Кланы</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="friends">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label" data-i18n="nav_friends">Друзья</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="top">
+          <span class="nav-icon">🏆</span>
+          <span class="nav-label" data-i18n="nav_top">Топ</span>
+        </button>
+        <button type="button" class="nav-btn hidden" data-tab="admin" id="nav-admin-btn">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label" data-i18n="nav_admin">Админ</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Monthly Giveaway Welcome Modal (starts immediately after registration) -->
+    <div id="giveaway-welcome-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-sheet giveaway-sheet">
+        <div class="brand-pill" style="margin-bottom:8px">ЕЖЕМЕСЯЧНЫЙ РОЗЫГРЫШ</div>
+        <h3 id="gw-title">🎁 Деньги, подарки от AirPods до телефонов и крутой бокс!</h3>
+        <p id="gw-body" class="muted-text small-text" style="line-height:1.5">
+          Каждый месяц у нас розыгрыши! Вы можете выиграть реальные деньги, подарки от AirPods до телефонов и крутой бокс от нашего Venstogram. Лимит монет не ограничен!
+        </p>
+        <div class="gw-steps">
+          <div class="gw-step">1️⃣ Будьте активны в нашем боте (<b>@venstogrambot</b> и Mini App)</div>
+          <div class="gw-step">2️⃣ Будьте активны в нашем <b>Telegram-канале</b> и <b>Instagram-профиле</b></div>
+          <div class="gw-step">3️⃣ Зовите друзей (<b>+3 500 VenstoCoin</b> за каждого) и открывайте <b>Кланы</b></div>
+          <div class="gw-step highlight">🤝 <b>Основатель сам напишет, позвонит, встретится с вами и лично подарит деньги, подарки и крутой бокс!</b></div>
+        </div>
+        <div id="gw-chances-badge" class="gw-chances-badge">⚡ Ваши шансы сейчас: 1</div>
+        <div class="ref-actions" style="margin-top:12px">
+          <button type="button" id="gw-go-tasks-btn" class="secondary-btn">К заданиям</button>
+          <button type="button" id="gw-start-btn" class="primary-btn">Понятно, вперёд!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telegram Contact Link Modal -->
+    <div id="tg-link-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-sheet">
+        <h3 id="tg-link-modal-title">📩 Ваш Telegram-линк</h3>
+        <p id="tg-link-modal-desc" class="muted-text small-text">
+          Укажите ваш @username или ссылку https://t.me/..., чтобы при победе в ежемесячном розыгрыше основатель мог сразу с вами связаться.
+        </p>
+        <form id="tg-link-form" class="onb-form">
+          <input id="tg-link-input" type="text" class="text-input" placeholder="@username или https://t.me/username" required />
+          <div class="ref-actions">
+            <button type="button" id="tg-link-cancel-btn" class="secondary-btn">Отмена</button>
+            <button type="submit" id="tg-link-save-btn" class="primary-btn">Сохранить</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Clan Detail Modal (who earned how much) -->
+    <div id="clan-detail-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-sheet giveaway-sheet">
+        <div class="card-top-row" style="margin-bottom:6px">
+          <h3 id="clan-modal-title" style="margin:0">Клан</h3>
+          <button type="button" id="clan-modal-close-btn" class="small-accent-btn">Закрыть</button>
+        </div>
+        <div id="clan-modal-stats" class="muted-text small-text" style="margin-bottom:10px"></div>
+        <div id="clan-modal-members" class="stack-list"></div>
+      </div>
+    </div>
+
+    <!-- Instagram Username Modal -->
+    <div id="vg-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-sheet">
+        <h3 id="vg-modal-title">Ваш Instagram</h3>
+        <p id="vg-modal-desc" class="muted-text small-text">
+          Укажите ваш @username в Instagram после подписки, чтобы запустить 3-дневную проверку.
+        </p>
+        <form id="vg-link-form" class="onb-form">
+          <input id="vg-username-input" type="text" class="text-input" placeholder="@instagram_username" required />
+          <div class="ref-actions">
+            <button type="button" id="vg-cancel-btn" class="secondary-btn">Отмена</button>
+            <button type="submit" id="vg-save-btn" class="primary-btn">Привязать</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
